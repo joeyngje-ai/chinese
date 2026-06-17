@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汉语语音纠错助手 · 稳定版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(145deg, #f7f0fc 0%, #e8def0 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            margin: 0;
+        }
+
+        .app-container {
+            max-width: 820px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 48px;
+            padding: 32px 36px 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-title h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6c3b8a, #9f5fc7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        .header-title .emoji-big {
+            font-size: 32px;
+            -webkit-text-fill-color: initial;
+        }
+
+        .progress-badge {
+            background: rgba(108, 59, 138, 0.12);
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #5a2d7a;
+            border: 1px solid rgba(108, 59, 138, 0.15);
+            white-space: nowrap;
+        }
+
+        .progress-badge span {
+            background: #6c3b8a;
+            color: white;
+            border-radius: 20px;
+            padding: 0 10px;
+            margin-left: 6px;
+            font-weight: 700;
+        }
+
+        .word-card {
+            background: white;
+            border-radius: 32px;
+            padding: 28px 30px 24px;
+            margin-bottom: 22px;
+            box-shadow: 0 8px 24px rgba(108, 59, 138, 0.08);
+            border: 1px solid rgba(108, 59, 138, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .word-card .word-display {
+            display: flex;
+            align-items: baseline;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .word-display .hanzi {
+            font-size: 48px;
+            font-weight: 700;
+            color: #2d1b3d;
+            line-height: 1.2;
+        }
+
+        .word-display .pinyin {
+            font-size: 22px;
+            font-weight: 500;
+            color: #8a6aa0;
+            letter-spacing: 1px;
+            background: #f3edf7;
+            padding: 2px 16px;
+            border-radius: 30px;
+        }
+
+        .word-display .word-tag {
+            font-size: 13px;
+            background: #e8def0;
+            color: #5a2d7a;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-weight: 600;
+            margin-left: auto;
+        }
+
+        .word-card .tip-area {
+            background: #f9f5fc;
+            border-radius: 20px;
+            padding: 16px 20px;
+            margin-top: 14px;
+            border-left: 4px solid #9f5fc7;
+            font-size: 15px;
+            color: #3d2a4a;
+            line-height: 1.6;
+        }
+
+        .tip-area strong {
+            color: #6c3b8a;
+        }
+
+        .tip-area .common-mistake {
+            color: #c0392b;
+            font-weight: 500;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .action-bar .btn {
+            flex: 1 1 auto;
+            min-width: 110px;
+            padding: 14px 22px;
+            border: none;
+            border-radius: 60px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            font-family: inherit;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-listen {
+            background: #e8def0;
+            color: #4a2a5e;
+        }
+        .btn-listen:hover {
+            background: #dccde8;
+            box-shadow: 0 6px 16px rgba(108, 59, 138, 0.15);
+        }
+        .btn-listen:active {
+            background: #ccbbd9;
+        }
+
+        .btn-record {
+            background: #6c3b8a;
+            color: white;
+        }
+        .btn-record:hover {
+            background: #7d4a9e;
+            box-shadow: 0 6px 20px rgba(108, 59, 138, 0.30);
+        }
+        .btn-record:active {
+            background: #5a2d7a;
+        }
+        .btn-record.is-recording {
+            background: #c0392b;
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        .btn-record:disabled,
+        .btn-listen:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        @keyframes pulse {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 0 12px rgba(192, 57, 43, 0);
+            }
+        }
+
+        .btn-next {
+            background: #2d1b3d;
+            color: white;
+        }
+        .btn-next:hover {
+            background: #3d2a4a;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+        .btn-next:active {
+            background: #1f0f2d;
+        }
+
+        .btn-reset {
+            background: #ecf0f1;
+            color: #2c3e50;
+        }
+        .btn-reset:hover {
+            background: #dfe4e5;
+        }
+
+        .feedback-area {
+            background: white;
+            border-radius: 28px;
+            padding: 22px 26px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(108, 59, 138, 0.06);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            min-height: 110px;
+            transition: all 0.3s ease;
+        }
+
+        .feedback-area .recog-result {
+            font-size: 20px;
+            font-weight: 500;
+            color: #2d1b3d;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .recog-result .label {
+            font-size: 14px;
+            font-weight: 400;
+            color: #8a7a94;
+        }
+
+        .recog-result .result-text {
+            background: #f3edf7;
+            padding: 2px 18px;
+            border-radius: 30px;
+            font-weight: 600;
+            min-width: 60px;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .feedback-area .score-section {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .score-section .score-circle {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            font-weight: 700;
+            color: white;
+            background: #bdc3c7;
+            flex-shrink: 0;
+            transition: all 0.5s ease;
+        }
+
+        .score-circle.good {
+            background: #27ae60;
+        }
+        .score-circle.ok {
+            background: #f39c12;
+        }
+        .score-circle.poor {
+            background: #e67e22;
+        }
+        .score-circle.bad {
+            background: #e74c3c;
+        }
+
+        .score-section .feedback-text {
+            font-size: 16px;
+            color: #2d1b3d;
+            line-height: 1.5;
+            flex: 1;
+        }
+
+        .feedback-text .fb-highlight {
+            font-weight: 600;
+            color: #6c3b8a;
+        }
+
+        .feedback-area .empty-state {
+            color: #a094aa;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            justify-content: center;
+            padding: 14px 0;
+        }
+
+        .history-section {
+            margin-top: 6px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .history-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #4a2a5e;
+        }
+
+        .history-header .clear-btn {
+            background: none;
+            border: none;
+            color: #b0a0ba;
+            font-size: 13px;
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: 30px;
+            transition: 0.2s;
+        }
+        .history-header .clear-btn:hover {
+            background: #f0ebf3;
+            color: #6c3b8a;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 5px;
+        }
+        .history-list::-webkit-scrollbar-track {
+            background: #f3edf7;
+            border-radius: 10px;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: #c5b3d2;
+            border-radius: 10px;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 16px;
+            background: #faf8fc;
+            border-radius: 16px;
+            font-size: 14px;
+            border: 1px solid rgba(108, 59, 138, 0.04);
+            transition: 0.15s;
+        }
+
+        .history-item .h-word {
+            font-weight: 600;
+            color: #2d1b3d;
+            min-width: 50px;
+        }
+        .history-item .h-score {
+            font-weight: 700;
+            min-width: 44px;
+            text-align: center;
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-size: 13px;
+            color: white;
+        }
+        .history-item .h-score.good {
+            background: #27ae60;
+        }
+        .history-item .h-score.ok {
+            background: #f39c12;
+        }
+        .history-item .h-score.poor {
+            background: #e67e22;
+        }
+        .history-item .h-score.bad {
+            background: #e74c3c;
+        }
+        .history-item .h-fb {
+            color: #5a4a66;
+            flex: 1;
+            font-size: 13px;
+        }
+        .history-item .h-time {
+            color: #b0a0ba;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .history-empty {
+            color: #b0a0ba;
+            font-size: 14px;
+            text-align: center;
+            padding: 18px 0;
+        }
+
+        .footer-note {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(108, 59, 138, 0.08);
+            font-size: 13px;
+            color: #a094aa;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .footer-note .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            background: #bdc3c7;
+        }
+        .status-dot.ready {
+            background: #27ae60;
+        }
+        .status-dot.error {
+            background: #e74c3c;
+        }
+
+        @media (max-width: 640px) {
+            .app-container {
+                padding: 20px 16px 28px;
+                border-radius: 32px;
+            }
+            .header-title h1 {
+                font-size: 20px;
+            }
+            .header-title .emoji-big {
+                font-size: 26px;
+            }
+            .word-display .hanzi {
+                font-size: 36px;
+            }
+            .word-display .pinyin {
+                font-size: 18px;
+            }
+            .word-card {
+                padding: 20px 18px;
+            }
+            .action-bar .btn {
+                min-width: 80px;
+                padding: 12px 16px;
+                font-size: 14px;
+            }
+            .feedback-area {
+                padding: 18px 16px;
+            }
+            .recog-result .result-text {
+                font-size: 18px;
+                min-height: 30px;
+            }
+            .score-section .score-circle {
+                width: 56px;
+                height: 56px;
+                font-size: 20px;
+            }
+            .history-item {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .progress-badge {
+                font-size: 12px;
+                padding: 4px 12px;
+            }
+        }
+
+        @media (max-width: 440px) {
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .action-bar .btn {
+                flex: 1 1 100%;
+            }
+            .word-display .word-tag {
+                margin-left: 0;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .gap-6 {
+            gap: 6px;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .text-center {
+            text-align: center;
+        }
+
+        /* 全局错误提示 */
+        .global-error {
+            background: #fff0f0;
+            border: 2px solid #e74c3c;
+            border-radius: 20px;
+            padding: 20px;
+            color: #c0392b;
+            margin-bottom: 20px;
+        }
+        .global-error pre {
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 14px;
+            background: #fce8e8;
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" role="main" aria-label="汉语语音纠错助手">
+        <!-- 错误显示区域（脚本出错时显示） -->
+        <div id="globalErrorContainer" style="display:none;"></div>
+
+        <header class="header">
+            <div class="header-title">
+                <span class="emoji-big">🎯</span>
+                <h1>语音纠错助手</h1>
+            </div>
+            <div class="progress-badge">
+                📚 进度 <span id="progressCounter">0 / 10</span>
+            </div>
+        </header>
+
+        <section class="word-card" aria-label="当前词汇">
+            <div class="word-display">
+                <span class="hanzi" id="currentHanzi">老师</span>
+                <span class="pinyin" id="currentPinyin">lǎoshī</span>
+                <span class="word-tag" id="wordTag">基础</span>
+            </div>
+            <div class="tip-area" id="tipArea">
+                <strong>💡 发音要点：</strong> <span id="tipText">舌尖抵住上齿龈，声调先降后升。</span>
+                <br>
+                <span class="common-mistake" id="mistakeText">⚠️ 常见错误：把 "shī" 发成 "sī"</span>
+            </div>
+        </section>
+
+        <div class="action-bar">
+            <button class="btn btn-listen" id="btnListen" title="听标准发音">
+                🔊 听标准音
+            </button>
+            <button class="btn btn-record" id="btnRecord" title="点击开始录音">
+                🎤 开始录音
+            </button>
+            <button class="btn btn-next" id="btnNext">
+                ➡️ 下一词
+            </button>
+            <button class="btn btn-reset" id="btnReset" title="重置进度">
+                🔄 重置
+            </button>
+        </div>
+
+        <section class="feedback-area" id="feedbackArea" aria-label="发音反馈">
+            <div id="feedbackContent">
+                <div class="empty-state">
+                    <span>🎤</span> 点击 "开始录音" 练习发音，系统将给出评分和反馈。
+                </div>
+            </div>
+        </section>
+
+        <section class="history-section" aria-label="练习历史">
+            <div class="history-header">
+                <h3>📋 练习历史</h3>
+                <button class="clear-btn" id="clearHistory">清除记录</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="history-empty">还没有练习记录，开始练习吧！</div>
+            </div>
+        </section>
+
+        <footer class="footer-note">
+            <span>🇲🇾 专为马来西亚中学生设计 · 支持 Chrome / Edge</span>
+            <span class="status">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">加载中...</span>
+            </span>
+        </footer>
+    </div>
+
+    <script>
+        // ================================================================
+        //  全局错误捕获 —— 防止空白页
+        // ================================================================
+        window.onerror = function(message, source, lineno, colno, error) {
+            const container = document.getElementById('globalErrorContainer');
+            if (container) {
+                container.style.display = 'block';
+                container.innerHTML = `
+                    <div class="global-error">
+                        <strong>⚠️ 页面出现错误，但已恢复显示</strong>
+                        <p>错误信息：${message}</p>
+                        <pre>${error ? error.stack : '无堆栈信息'}</pre>
+                        <button onclick="location.reload()" style="margin-top:12px;padding:8px 24px;background:#6c3b8a;color:white;border:none;border-radius:30px;cursor:pointer;font-weight:600;">🔄 刷新重试</button>
+                    </div>
+                `;
+            }
+            return true; // 阻止默认错误处理
+        };
+
+        // 捕获未处理的 Promise 错误
+        window.addEventListener('unhandledrejection', function(event) {
+            console.warn('未处理的 Promise 错误:', event.reason);
+            const container = document.getElementById('globalErrorContainer');
+            if (container) {
+                container.style.display = 'block';
+                container.innerHTML += `
+                    <div class="global-error" style="border-color:#f39c12;">
+                        <strong>⚠️ 异步错误</strong>
+                        <p>${event.reason ? event.reason.message || event.reason : '未知错误'}</p>
+                    </div>
+                `;
+            }
+            event.preventDefault();
+        });
+
+        // ================================================================
+        //  词汇库
+        // ================================================================
+        const VOCABULARY = [{
+            id: 0,
+            hanzi: '老师',
+            pinyin: 'lǎoshī',
+            tag: '基础',
+            tip: '舌尖抵住上齿龈，声调先降后升。注意 "师" 是翘舌音。',
+            mistake: '⚠️ 常见错误：把 "shī" 发成 "sī"（平舌）。',
+            target: '老师'
+        }, {
+            id: 1,
+            hanzi: '学生',
+            pinyin: 'xuéshēng',
+            tag: '基础',
+            tip: '"学" 声调为阳平（第二声），"生" 为阴平（第一声）。',
+            mistake: '⚠️ 常见错误："学" 的声调读成第三声或第四声。',
+            target: '学生'
+        }, {
+            id: 2,
+            hanzi: '中国',
+            pinyin: 'zhōngguó',
+            tag: '常用',
+            tip: '"中" 是翘舌音 zh，声调阴平；"国" 是阳平。',
+            mistake: '⚠️ 常见错误：把 "zhōng" 发成 "zōng"（平舌）。',
+            target: '中国'
+        }, {
+            id: 3,
+            hanzi: '马来西亚',
+            pinyin: 'mǎláixīyà',
+            tag: '国名',
+            tip: '多音节词，注意节奏和每个字的声调：马(三声) 来(二声) 西(一声) 亚(四声)。',
+            mistake: '⚠️ 常见错误：声调不准确，或 "西" 发成 "xī" 但声调不对。',
+            target: '马来西亚'
+        }, {
+            id: 4,
+            hanzi: '你好',
+            pinyin: 'nǐhǎo',
+            tag: '问候',
+            tip: '"你" 是上声（第三声），"好" 也是上声，连读时前字变调为阳平。',
+            mistake: '⚠️ 常见错误：两个上声连读时没有变调，读成 "níhǎo"。',
+            target: '你好'
+        }, {
+            id: 5,
+            hanzi: '汉语',
+            pinyin: 'hànyǔ',
+            tag: '语言',
+            tip: '"汉" 是去声（第四声），"语" 是上声（第三声）。',
+            mistake: '⚠️ 常见错误："汉" 的声调读成第一声或第三声。',
+            target: '汉语'
+        }, {
+            id: 6,
+            hanzi: '吃饭',
+            pinyin: 'chīfàn',
+            tag: '日常',
+            tip: '"吃" 是翘舌音 ch，阴平；"饭" 是去声。',
+            mistake: '⚠️ 常见错误：把 "chī" 发成 "cī"（平舌），或声调不准。',
+            target: '吃饭'
+        }, {
+            id: 7,
+            hanzi: '学校',
+            pinyin: 'xuéxiào',
+            tag: '教育',
+            tip: '"学" 阳平，"校" 去声。注意 "校" 的声母 x 是舌面音。',
+            mistake: '⚠️ 常见错误："校" 的声调读成第三声，或 x 发成 s。',
+            target: '学校'
+        }, {
+            id: 8,
+            hanzi: '朋友',
+            pinyin: 'péngyou',
+            tag: '社交',
+            tip: '"朋" 是阳平，"友" 是上声，但 "友" 在轻声词中读轻声。',
+            mistake: '⚠️ 常见错误："友" 没有读轻声，读成 "péngyǒu"。',
+            target: '朋友'
+        }, {
+            id: 9,
+            hanzi: '天气',
+            pinyin: 'tiānqì',
+            tag: '自然',
+            tip: '"天" 是前鼻音 iān，"气" 是去声。注意前后鼻音的区别。',
+            mistake: '⚠️ 常见错误：把 "tiān" 发成 "tiāng"（后鼻音）。',
+            target: '天气'
+        }];
+
+        // ================================================================
+        //  状态管理
+        // ================================================================
+        const state = {
+            currentIndex: 0,
+            history: [],
+            isRecording: false,
+            isProcessing: false,
+            recognizer: null,
+            lastResult: '',
+            lastScore: 0,
+            lastFeedback: '',
+        };
+
+        // DOM 引用
+        const $ = (id) => document.getElementById(id);
+        const currentHanzi = $('currentHanzi');
+        const currentPinyin = $('currentPinyin');
+        const wordTag = $('wordTag');
+        const tipText = $('tipText');
+        const mistakeText = $('mistakeText');
+        const feedbackContent = $('feedbackContent');
+        const historyList = $('historyList');
+        const progressCounter = $('progressCounter');
+        const btnListen = $('btnListen');
+        const btnRecord = $('btnRecord');
+        const btnNext = $('btnNext');
+        const btnReset = $('btnReset');
+        const clearHistoryBtn = $('clearHistory');
+        const statusDot = $('statusDot');
+        const statusText = $('statusText');
+
+        function getCurrentWord() {
+            return VOCABULARY[state.currentIndex];
+        }
+
+        function getProgress() {
+            return `${state.currentIndex + 1} / ${VOCABULARY.length}`;
+        }
+
+        function calculateSimilarity(str1, str2) {
+            if (!str1 || !str2) return 0;
+            const a = str1.trim().replace(/\s/g, '');
+            const b = str2.trim().replace(/\s/g, '');
+            if (a === b) return 100;
+            if (a.length === 0 || b.length === 0) return 0;
+
+            const m = a.length;
+            const n = b.length;
+            const dp = Array.from({ length: m + 1 }, (_, i) => i);
+            for (let j = 1; j <= n; j++) {
+                let prev = dp[0];
+                dp[0] = j;
+                for (let i = 1; i <= m; i++) {
+                    const temp = dp[i];
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    dp[i] = Math.min(
+                        dp[i - 1] + 1,
+                        dp[i] + 1,
+                        prev + cost
+                    );
+                    prev = temp;
+                }
+            }
+            const dist = dp[m];
+            const maxLen = Math.max(m, n);
+            const score = Math.max(0, Math.round((1 - dist / maxLen) * 100));
+            return score;
+        }
+
+        function generateFeedback(score, target, recognized) {
+            if (score >= 90) {
+                return { text: '🎉 太棒了！发音非常标准，继续保持！', level: 'good' };
+            } else if (score >= 70) {
+                return { text: `👍 发音不错！有 ${score}% 的匹配度，再注意一下细节会更完美。`, level: 'ok' };
+            } else if (score >= 50) {
+                return { text: `📖 发音需要改进（${score}%），建议多听标准音并跟读练习。`, level: 'poor' };
+            } else {
+                return { text: `🔊 识别结果与目标差异较大（${score}%），请仔细听标准发音，注意声母、韵母和声调。`, level: 'bad' };
+            }
+        }
+
+        function getScoreClass(score) {
+            if (score >= 90) return 'good';
+            if (score >= 70) return 'ok';
+            if (score >= 50) return 'poor';
+            return 'bad';
+        }
+
+        // ----- 重置录音状态（解锁） -----
+        function resetRecordingState() {
+            state.isRecording = false;
+            state.isProcessing = false;
+            btnRecord.textContent = '🎤 开始录音';
+            btnRecord.classList.remove('is-recording');
+            btnRecord.disabled = false;
+            btnListen.disabled = false;
+        }
+
+        // ----- 渲染函数 -----
+        function renderWord() {
+            try {
+                const w = getCurrentWord();
+                currentHanzi.textContent = w.hanzi;
+                currentPinyin.textContent = w.pinyin;
+                wordTag.textContent = w.tag;
+                tipText.textContent = w.tip;
+                mistakeText.textContent = w.mistake;
+                progressCounter.textContent = getProgress();
+                if (!state.isRecording && !state.isProcessing) {
+                    renderEmptyFeedback();
+                }
+                btnRecord.disabled = false;
+                btnListen.disabled = false;
+            } catch (e) {
+                console.error('renderWord 错误:', e);
+            }
+        }
+
+        function renderEmptyFeedback() {
+            feedbackContent.innerHTML = `
+                <div class="empty-state">
+                    <span>🎤</span> 点击 "开始录音" 练习发音，系统将给出评分和反馈。
+                </div>
+            `;
+        }
+
+        function renderFeedback(result, score, feedback) {
+            const level = getScoreClass(score);
+            const fb = generateFeedback(score, getCurrentWord().target, result);
+            let resultDisplay = result || '（未能识别）';
+            if (resultDisplay.length > 20) {
+                resultDisplay = resultDisplay.slice(0, 20) + '…';
+            }
+            feedbackContent.innerHTML = `
+                <div class="recog-result">
+                    <span class="label">🗣️ 识别结果：</span>
+                    <span class="result-text">${resultDisplay}</span>
+                </div>
+                <div class="score-section">
+                    <div class="score-circle ${level}">${score}%</div>
+                    <div class="feedback-text">${fb.text}</div>
+                </div>
+            `;
+            state.lastResult = result;
+            state.lastScore = score;
+            state.lastFeedback = fb.text;
+        }
+
+        function renderHistory() {
+            if (state.history.length === 0) {
+                historyList.innerHTML = `<div class="history-empty">还没有练习记录，开始练习吧！</div>`;
+                return;
+            }
+            const items = [...state.history].reverse();
+            let html = '';
+            items.forEach(item => {
+                const level = getScoreClass(item.score);
+                const timeStr = item.time ? item.time.slice(0, 16) : '';
+                html += `
+                    <div class="history-item">
+                        <span class="h-word">${item.hanzi}</span>
+                        <span class="h-score ${level}">${item.score}%</span>
+                        <span class="h-fb">${item.feedback}</span>
+                        <span class="h-time">${timeStr}</span>
+                    </div>
+                `;
+            });
+            historyList.innerHTML = html;
+        }
+
+        function updateStatus(text, isReady = true, isError = false) {
+            statusText.textContent = text;
+            statusDot.className = 'status-dot';
+            if (isError) {
+                statusDot.classList.add('error');
+            } else if (isReady) {
+                statusDot.classList.add('ready');
+            }
+        }
+
+        // ================================================================
+        //  语音识别（简化版，去除复杂超时）
+        // ================================================================
+        function initSpeechRecognition() {
+            try {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) {
+                    updateStatus('浏览器不支持语音识别，请使用 Chrome/Edge', false, true);
+                    btnRecord.disabled = true;
+                    return null;
+                }
+                const recognition = new SpeechRecognition();
+                recognition.lang = 'zh-CN';
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+                return recognition;
+            } catch (e) {
+                console.error('初始化语音识别失败:', e);
+                updateStatus('语音识别初始化失败', false, true);
+                btnRecord.disabled = true;
+                return null;
+            }
+        }
+
+        function startRecording() {
+            if (state.isRecording || state.isProcessing) {
+                // 如果已经在录音，先停止（用户再次点击录音按钮会触发停止）
+                stopRecording();
+                return;
+            }
+
+            if (!state.recognizer) {
+                state.recognizer = initSpeechRecognition();
+                if (!state.recognizer) return;
+                // 绑定事件
+                state.recognizer.onresult = handleRecognitionResult;
+                state.recognizer.onerror = handleRecognitionError;
+                state.recognizer.onend = handleRecognitionEnd;
+            }
+
+            try {
+                state.recognizer.start();
+                state.isRecording = true;
+                btnRecord.textContent = '⏹️ 停止录音';
+                btnRecord.classList.add('is-recording');
+                updateStatus('🎤 正在聆听，请大声朗读...', false);
+                feedbackContent.innerHTML = `
+                    <div class="empty-state">
+                        <span>⏳</span> 正在聆听你的发音...
+                    </div>
+                `;
+            } catch (e) {
+                console.error('启动录音失败:', e);
+                if (e.message && e.message.includes('already started')) {
+                    // 尝试停止再重新启动
+                    try { state.recognizer.stop(); } catch (_) {}
+                    setTimeout(() => startRecording(), 300);
+                    return;
+                }
+                updateStatus('❌ 启动录音失败: ' + e.message, false, true);
+                resetRecordingState();
+                feedbackContent.innerHTML = `
+                    <div class="empty-state" style="color:#c0392b;">
+                        <span>⚠️</span> 启动录音失败：${e.message || '未知错误'}，请刷新页面重试。
+                    </div>
+                `;
+            }
+        }
+
+        function stopRecording() {
+            if (state.recognizer) {
+                try {
+                    state.recognizer.stop();
+                } catch (_) {}
+            }
+            resetRecordingState();
+            updateStatus('已停止录音', true);
+            // 不改变反馈内容，保留当前显示
+        }
+
+        function handleRecognitionResult(event) {
+            const result = event.results[0];
+            if (!result) return;
+            const transcript = result[0].transcript.trim();
+            const confidence = result[0].confidence;
+            console.log(`识别结果: "${transcript}" (置信度: ${confidence.toFixed(2)})`);
+
+            state.isProcessing = true;
+            const target = getCurrentWord().target;
+            const score = calculateSimilarity(transcript, target);
+            const fb = generateFeedback(score, target, transcript);
+            renderFeedback(transcript, score, fb.text);
+
+            const now = new Date();
+            const timeStr = now.toLocaleString('zh-CN', { hour12: false });
+            state.history.push({
+                hanzi: getCurrentWord().hanzi,
+                score: score,
+                feedback: fb.text,
+                time: timeStr,
+                recognized: transcript,
+            });
+            renderHistory();
+
+            state.isProcessing = false;
+            // 录音会在 onend 中重置
+            updateStatus('✅ 识别完成', true);
+            // 但按钮状态在 onend 中会重置
+        }
+
+        function handleRecognitionError(event) {
+            console.warn('语音识别错误:', event.error);
+            let msg = '识别出错';
+            let detailedGuide = '';
+
+            if (event.error === 'not-allowed') {
+                msg = '⚠️ 麦克风权限被拒绝';
+                detailedGuide = '请点击浏览器地址栏左侧的 🔒 或 🛈 图标，将「麦克风」权限设置为「允许」，然后刷新页面重试。';
+            } else if (event.error === 'no-speech') {
+                msg = '🔇 未检测到语音，请大声朗读';
+            } else if (event.error === 'audio-capture') {
+                msg = '🎙️ 麦克风不可用，请检查设备连接';
+            } else if (event.error === 'network') {
+                msg = '🌐 网络问题，请检查连接后重试';
+            } else {
+                msg = `❌ 识别错误: ${event.error}`;
+            }
+
+            resetRecordingState();
+            updateStatus(msg, false, true);
+
+            let innerHtml = `
+                <div class="empty-state" style="color:#c0392b; flex-direction: column; gap: 8px; text-align: center;">
+                    <span style="font-size: 24px;">${msg}</span>
+            `;
+            if (detailedGuide) {
+                innerHtml += `
+                    <span style="font-size: 14px; color: #5a4a66; max-width: 400px; line-height: 1.6;">${detailedGuide}</span>
+                    <button onclick="location.reload()" style="margin-top: 12px; padding: 10px 28px; border: none; background: #6c3b8a; color: white; border-radius: 40px; font-weight: 600; font-size: 16px; cursor: pointer; box-shadow: 0 4px 12px rgba(108,59,138,0.3);">
+                        🔄 刷新页面重试
+                    </button>
+                `;
+            } else {
+                innerHtml += `<span style="font-size: 14px; color: #5a4a66;">请点击「开始录音」重试。</span>`;
+            }
+            innerHtml += `</div>`;
+            feedbackContent.innerHTML = innerHtml;
+        }
+
+        function handleRecognitionEnd() {
+            // 结束录音，重置状态
+            if (!state.isProcessing) {
+                resetRecordingState();
+                // 如果当前显示的是“正在聆听”，改为空状态
+                if (feedbackContent.innerHTML.includes('正在聆听你的发音')) {
+                    renderEmptyFeedback();
+                }
+                updateStatus('就绪，点击录音开始练习', true);
+            } else {
+                // 如果正在处理结果，等待处理完成，但也要重置录音状态（但结果处理中会设置 isProcessing=false）
+                // 这里只重置录音按钮状态
+                resetRecordingState();
+            }
+        }
+
+        // ================================================================
+        //  语音合成（TTS）
+        // ================================================================
+        function playStandardPronunciation() {
+            if (state.isRecording) {
+                // 如果正在录音，先停止
+                stopRecording();
+                // 稍后播放
+                setTimeout(playStandardPronunciation, 300);
+                return;
+            }
+            try {
+                const w = getCurrentWord();
+                const utterance = new SpeechSynthesisUtterance(w.hanzi);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.85;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+                const voices = window.speechSynthesis.getVoices();
+                const zhVoice = voices.find(v => v.lang.startsWith('zh'));
+                if (zhVoice) utterance.voice = zhVoice;
+
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(utterance);
+
+                updateStatus('🔊 播放标准发音中...', false);
+                setTimeout(() => {
+                    if (!state.isRecording && !state.isProcessing) {
+                        updateStatus('就绪，点击录音开始练习', true);
+                    }
+                }, 1500);
+            } catch (e) {
+                console.error('语音合成失败:', e);
+                updateStatus('⚠️ 语音播放失败', false, true);
+            }
+        }
+
+        // ================================================================
+        //  事件绑定
+        // ================================================================
+        btnRecord.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (state.isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        });
+
+        btnListen.addEventListener('click', function() {
+            if (state.isRecording) {
+                stopRecording();
+                setTimeout(playStandardPronunciation, 300);
+                return;
+            }
+            playStandardPronunciation();
+        });
+
+        btnNext.addEventListener('click', function() {
+            if (state.isRecording) {
+                stopRecording();
+            }
+            state.currentIndex = (state.currentIndex + 1) % VOCABULARY.length;
+            renderWord();
+            // 尝试显示该词的历史记录
+            const last = state.history.filter(h => h.hanzi === getCurrentWord().hanzi);
+            if (last.length > 0) {
+                const latest = last[last.length - 1];
+                renderFeedback(latest.recognized || '', latest.score, latest.feedback);
+            } else {
+                renderEmptyFeedback();
+            }
+            updateStatus(`📖 第 ${state.currentIndex + 1} 个词`, true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        btnReset.addEventListener('click', function() {
+            if (state.isRecording) {
+                stopRecording();
+            }
+            state.currentIndex = 0;
+            state.history = [];
+            renderWord();
+            renderHistory();
+            renderEmptyFeedback();
+            updateStatus('🔄 已重置，重新开始', true);
+        });
+
+        clearHistoryBtn.addEventListener('click', function() {
+            state.history = [];
+            renderHistory();
+            updateStatus('🗑️ 历史已清除', true);
+        });
+
+        // ================================================================
+        //  初始化
+        // ================================================================
+        function initialize() {
+            try {
+                state.recognizer = initSpeechRecognition();
+                if (state.recognizer) {
+                    state.recognizer.onresult = handleRecognitionResult;
+                    state.recognizer.onerror = handleRecognitionError;
+                    state.recognizer.onend = handleRecognitionEnd;
+                    updateStatus('✅ 就绪，点击录音开始练习', true);
+                } else {
+                    updateStatus('⚠️ 语音识别不可用，请使用 Chrome/Edge', false, true);
+                }
+                if (window.speechSynthesis) {
+                    window.speechSynthesis.getVoices();
+                    window.speechSynthesis.onvoiceschanged = () => {
+                        window.speechSynthesis.getVoices();
+                    };
+                }
+                renderWord();
+                renderHistory();
+                // 隐藏全局错误容器（如果之前显示过）
+                const errContainer = document.getElementById('globalErrorContainer');
+                if (errContainer) errContainer.style.display = 'none';
+            } catch (e) {
+                console.error('初始化失败:', e);
+                updateStatus('❌ 初始化出错', false, true);
+                const container = document.getElementById('globalErrorContainer');
+                if (container) {
+                    container.style.display = 'block';
+                    container.innerHTML = `
+                        <div class="global-error">
+                            <strong>⚠️ 初始化失败</strong>
+                            <p>${e.message || '未知错误'}</p>
+                            <button onclick="location.reload()" style="margin-top:12px;padding:8px 24px;background:#6c3b8a;color:white;border:none;border-radius:30px;cursor:pointer;font-weight:600;">🔄 刷新重试</button>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        window.addEventListener('load', initialize);
+
+        // 键盘快捷键
+        document.addEventListener('keydown', function(e) {
+            if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (state.isRecording) {
+                    stopRecording();
+                } else {
+                    btnRecord.click();
+                }
+            }
+            if (e.key === 'ArrowRight' || e.key === 'n') {
+                e.preventDefault();
+                btnNext.click();
+            }
+            if (e.key === 'l' || e.key === 'L') {
+                e.preventDefault();
+                btnListen.click();
+            }
+        });
+
+        // 页面卸载时释放资源
+        window.addEventListener('beforeunload', function() {
+            if (state.recognizer) {
+                try { state.recognizer.abort(); } catch (_) {}
+            }
+            if (window.speechSynthesis) {
+                window.speechSynthesis.cancel();
+            }
+        });
+
+        console.log('🎯 汉语语音纠错助手已加载（稳定简化版）');
+        console.log(`📚 共 ${VOCABULARY.length} 个词汇，专为马来西亚中学生设计。`);
+        console.log('⌨️ 快捷键: Space/Enter=录音(再按停止), →/n=下一词, l=听标准音');
+    </script>
+</body>
+</html>
